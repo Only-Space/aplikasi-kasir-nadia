@@ -1,0 +1,84 @@
+# ===================================================================
+# Python General
+# ===================================================================
+
+# Byte-compiled / optimized / C extensions
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Mypy cache
+.mypy_cache/
+
+# PyInstaller
+# -----------
+*.spec
+
+
+# ===================================================================
+# Virtual Environments
+# ===================================================================
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+
+# ===================================================================
+# Database Files
+# ===================================================================
+
+# Jika Anda tidak ingin file database (misalnya data transaksi) masuk ke Git,
+# hapus tanda pagar di baris bawah ini.
+# Namun, untuk aplikasi ini, 'kasir.db' mungkin perlu disimpan agar struktur
+# dan data awal produk ikut terdistribusi.
+# *.db
+# *.sqlite
+# *.sqlite3
+kasir.db
+KasirKu.spec
+
+
+# ===================================================================
+# Editor & IDE Directories
+# ===================================================================
+.idea/
+.vscode/
+*.swp
+__pycache__
+dist
+build
+
+
+# ===================================================================
+# OS Files
+# ===================================================================
+.DS_Store
+Thumbs.db

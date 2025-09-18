@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Kasir Sederhana</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .sidebar-item {
+            transition: all 0.2s ease-in-out;
+        }
+        .sidebar-item:hover, .sidebar-item.active {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .product-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .modal-backdrop {
+            background-color: rgba(0,0,0,0.5);
+            display: none; /* Default hidden */
+        }
+        .modal-backdrop.flex {
+            display: flex;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+    <div class="flex h-screen">
+        <nav class="w-64 bg-slate-800 text-white flex flex-col">
+            <div class="p-4 text-2xl font-bold border-b border-slate-700">
+                <i class="fa-solid fa-cash-register mr-2"></i> KasirKu
+            </div>
+            <ul class="flex-grow">
+                <li><a href="#" class="sidebar-item active flex items-center p-4" onclick="showView('view-kasir', this)"><i class="fa-solid fa-calculator w-6 mr-3"></i> Kasir</a></li>
+                <li><a href="#" class="sidebar-item flex items-center p-4" onclick="showView('view-stok', this)"><i class="fa-solid fa-box-archive w-6 mr-3"></i> Stok Barang</a></li>
+                <li><a href="#" class="sidebar-item flex items-center p-4" onclick="showView('view-laporan', this)"><i class="fa-solid fa-chart-line w-6 mr-3"></i> Laporan</a></li>
+                <li><a href="#" class="sidebar-item flex items-center p-4" onclick="showView('view-pengaturan', this)"><i class="fa-solid fa-gear w-6 mr-3"></i> Pengaturan</a></li>
+            </ul>
+            <div class="p-4 border-t border-slate-700 text-sm text-slate-400">
+                Versi 1.0.0
+            </div>
+        </nav>
+
+        <main class="flex-1 flex flex-col">
+            <header class="bg-white shadow-md p-4 flex justify-between items-center">
+                <h1 id="view-title" class="text-2xl font-semibold text-slate-700">Halaman Kasir</h1>
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-clock"></i>
+                    <span id="datetime"></span>
+                </div>
+            </header>
+
+            <div class="flex-1 p-6 overflow-y-auto">
+                <div id="view-kasir" class="view-content flex gap-6">
+                    <div class="w-2/3">
+                        <div class="bg-white p-4 rounded-lg shadow-md">
+                            <div class="flex justify-between items-center mb-4">
+                                <h2 class="text-xl font-semibold">Daftar Produk</h2>
+                                <input type="text" id="search-product" placeholder="Cari produk..." class="border rounded-md px-3 py-2 w-1/2">
+                            </div>
+                            <div id="product-list" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 max-h-[65vh] overflow-y-auto pr-2">
+                                </div>
+                        </div>
+                    </div>
+                    <div class="w-1/3">
+                        <div class="bg-white p-4 rounded-lg shadow-md flex flex-col h-full">
+                            <h2 class="text-xl font-semibold border-b pb-2 mb-4">Keranjang</h2>
+                            <div id="cart-items" class="flex-grow overflow-y-auto pr-2">
+                                <p class="text-center text-slate-500">Keranjang masih kosong.</p>
+                            </div>
+                            <div class="border-t pt-4 mt-4">
+                                <div class="flex justify-between font-bold text-lg mb-4">
+                                    <span>Total</span>
+                                    <span id="cart-total">Rp 0</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button id="btn-cancel" class="bg-red-500 text-white py-3 rounded-lg font-semibold hover:bg-red-600 transition disabled:bg-slate-300">
+                                        <i class="fa-solid fa-times mr-2"></i>Batal
+                                    </button>
+                                    <button id="btn-pay" class="bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition disabled:bg-slate-300">
+                                        <i class="fa-solid fa-money-bill-wave mr-2"></i>Bayar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-stok" class="view-content hidden">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                       <div class="flex justify-between items-center mb-4">
+                           <h2 class="text-xl font-semibold">Manajemen Stok Barang</h2>
+                           <button id="btn-add-product" class="bg-indigo-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-indigo-700 transition">
+                                <i class="fa-solid fa-plus mr-2"></i>Tambah Produk Baru
+                           </button>
+                       </div>
+                       <table class="w-full text-left">
+                           <thead class="bg-slate-100">
+                               <tr>
+                                   <th class="p-3">ID</th>
+                                   <th class="p-3">Nama Barang</th>
+                                   <th class="p-3">Harga Jual</th>
+                                   <th class="p-3">Stok</th>
+                                   <th class="p-3 text-center">Aksi</th>
+                               </tr>
+                           </thead>
+                           <tbody id="stock-table-body">
+                               </tbody>
+                       </table>
+                    </div>
+                </div>
+
+                <div id="view-laporan" class="view-content hidden">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-xl font-semibold mb-4">Laporan Penjualan</h2>
+                        <div class="flex gap-8 mb-6 border-b pb-6">
+                            <div>
+                                <h3 class="font-semibold mb-2">Laporan Harian</h3>
+                                <div class="flex items-center gap-2">
+                                    <input type="date" id="daily-report-date" class="border rounded-md px-3 py-2">
+                                    <button id="btn-fetch-daily-report" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">Tampilkan</button>
+                                    <button id="btn-print-daily-report" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition">
+                                        <i class="fa-solid fa-file-pdf mr-2"></i>Cetak PDF
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="font-semibold mb-2">Laporan Bulanan</h3>
+                                <div class="flex items-center gap-2">
+                                    <input type="month" id="monthly-report-month" class="border rounded-md px-3 py-2">
+                                    <button id="btn-fetch-monthly-report" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">Tampilkan</button>
+                                    <button id="btn-print-monthly-report" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition">
+                                        <i class="fa-solid fa-file-pdf mr-2"></i>Cetak PDF
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="report-results">
+                            <p class="text-slate-500">Pilih jenis laporan untuk ditampilkan.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="view-pengaturan" class="view-content hidden">
+                    <div class="bg-white p-6 rounded-lg shadow-md max-w-md">
+                        <h2 class="text-xl font-semibold mb-4">Pengaturan Aplikasi</h2>
+                        <div class="space-y-4">
+                           <button class="w-full text-left bg-slate-100 p-4 rounded-lg hover:bg-slate-200 transition">
+                               <i class="fa-solid fa-print mr-3 text-slate-600"></i>
+                               <span>Pengaturan Printer</span>
+                           </button>
+                           <button id="btn-backup" class="w-full text-left bg-slate-100 p-4 rounded-lg hover:bg-slate-200 transition">
+                               <i class="fa-solid fa-database mr-3 text-slate-600"></i>
+                               <span>Cadangkan / Backup Data (Fitur Backend)</span>
+                           </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="modal-payment" class="fixed inset-0 z-50 items-center justify-center modal-backdrop">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+            <h2 class="text-2xl font-bold mb-4">Pembayaran</h2>
+            <div class="bg-slate-100 p-4 rounded-lg mb-4">
+                <div class="flex justify-between text-xl font-semibold">
+                    <span>Total Belanja:</span>
+                    <span id="payment-total">Rp 0</span>
+                </div>
+            </div>
+            <div class="mb-4">
+                <label for="payment-amount" class="block mb-2 font-medium">Jumlah Bayar (Rp)</label>
+                <input type="number" id="payment-amount" class="w-full border rounded-md p-3 text-lg text-right" placeholder="0">
+            </div>
+            <div class="mb-6">
+                 <div class="flex justify-between text-lg font-medium">
+                    <span>Kembalian:</span>
+                    <span id="payment-change" class="font-bold">Rp 0</span>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <button id="btn-modal-cancel" class="bg-slate-200 px-4 py-3 rounded-lg font-semibold hover:bg-slate-300">
+                    <i class="fa-solid fa-times mr-1"></i> Batal
+                </button>
+                <button id="btn-modal-save" class="bg-blue-600 text-white px-4 py-3 rounded-lg font-semibold hover:bg-blue-700">
+                    <i class="fa-solid fa-save mr-1"></i> Simpan PDF
+                </button>
+                <button id="btn-modal-print" class="bg-indigo-600 text-white px-4 py-3 rounded-lg font-semibold hover:bg-indigo-700">
+                    <i class="fa-solid fa-print mr-1"></i> Cetak Langsung
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-product" class="fixed inset-0 z-50 items-center justify-center modal-backdrop">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+            <h2 id="modal-product-title" class="text-2xl font-bold mb-6">Tambah Produk Baru</h2>
+            <form id="form-product">
+                <input type="hidden" id="product-id">
+                <div class="mb-4">
+                    <label for="product-name" class="block mb-2 font-medium">Nama Produk</label>
+                    <input type="text" id="product-name" class="w-full border rounded-md p-3" required>
+                </div>
+                <div class="mb-4">
+                    <label for="product-price" class="block mb-2 font-medium">Harga Jual (Rp)</label>
+                    <input type="number" id="product-price" class="w-full border rounded-md p-3" required>
+                </div>
+                <div class="mb-4">
+                    <label for="product-stock" class="block mb-2 font-medium">Stok Awal</label>
+                    <input type="number" id="product-stock" class="w-full border rounded-md p-3" required>
+                </div>
+                <div class="flex justify-end gap-3 mt-8">
+                    <button type="button" id="btn-close-product-modal" class="bg-slate-200 px-6 py-3 rounded-lg font-semibold">Batal</button>
+                    <button type="submit" class="bg-indigo-600 text-white px-6 py-3 rounded-lg font-semibold">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+<script>
+    const API_BASE_URL = 'http://127.0.0.1:5000';
+
+    // --- STATE MANAGEMENT ---
+    let products = [];
+    let cart = [];
+
+    // --- UTILITIES ---
+    const formatRupiah = (number) => {
+        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number);
+    };
+
+    const formatTanggalLaporan = (tanggalISO) => {
+        const d = new Date(tanggalISO);
+        const hari = d.getDate();
+        const bulan = d.getMonth() + 1;
+        const tahun = d.getFullYear();
+        const jam = String(d.getHours()).padStart(2, '0');
+        const menit = String(d.getMinutes()).padStart(2, '0');
+        const detik = String(d.getSeconds()).padStart(2, '0');
+        return `${hari}/${bulan}/${tahun}, ${jam}.${menit}.${detik}`;
+    };
+
+    const updateDateTime = () => {
+        const timeZone = 'Asia/Makassar'; // paksa tampilkan waktu WITA
+        const now = new Date();
+
+        try {
+            const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone };
+            const tanggalBagian = now.toLocaleDateString('id-ID', dateOptions);
+
+            const timeOptions = { hour: '2-digit', minute: '2-digit', hour12: false, timeZone };
+            const waktuBagian = now.toLocaleTimeString('id-ID', timeOptions).replace(':', '.');
+
+            document.getElementById('datetime').textContent = `${tanggalBagian} pukul ${waktuBagian}`;
+        } catch (err) {
+            const d = new Date();
+            const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const tanggalBagian = d.toLocaleDateString('id-ID', dateOptions);
+            const jam = String(d.getHours()).padStart(2, '0');
+            const menit = String(d.getMinutes()).padStart(2, '0');
+            document.getElementById('datetime').textContent = `${tanggalBagian} pukul ${jam}.${menit}`;
+        }
+    };
+
+
+    // --- API HELPERS ---
+    async function apiFetch(endpoint, options = {}) {
+        try {
+            const response = await fetch(API_BASE_URL + endpoint, options);
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({'error': 'Terjadi kesalahan pada server.'}));
+                throw new Error(errorData.error || `Error: ${response.statusText}`);
+            }
+            const contentType = response.headers.get("content-type");
+            if (contentType && contentType.includes("application/pdf")) {
+                return response.blob();
+            }
+            return response.json();
+        } catch (error) {
+            console.error('API Fetch Error:', error);
+            alert(`Error: ${error.message}`);
+            throw error;
+        }
+    }
+    
+    // --- RENDER FUNCTIONS ---
+    const renderProducts = (filter = '') => {
+        const productList = document.getElementById('product-list');
+        productList.innerHTML = '';
+        const filteredProducts = products.filter(p => p.nama.toLowerCase().includes(filter.toLowerCase()));
+        
+        if (filteredProducts.length === 0) {
+            productList.innerHTML = `<p class="col-span-full text-center text-slate-500">Produk tidak ditemukan.</p>`;
+            return;
+        }
+
+        filteredProducts.forEach(product => {
+            const card = `
+                <div class="product-card bg-white border rounded-lg p-3 cursor-pointer flex flex-col items-center text-center ${product.stok === 0 ? 'opacity-50 cursor-not-allowed' : ''}" 
+                     onclick="${product.stok > 0 ? `addToCart(${product.id})` : ''}">
+                    <div class="w-16 h-16 bg-indigo-100 flex items-center justify-center rounded-lg mb-2">
+                        <i class="fa-solid fa-box text-3xl text-indigo-500"></i>
+                    </div>
+                    <p class="font-semibold text-sm">${product.nama}</p>
+                    <p class="text-indigo-600 font-bold">${formatRupiah(product.harga)}</p>
+                    <p class="text-xs text-slate-500">Stok: ${product.stok}</p>
+                </div>
+            `;
+            productList.innerHTML += card;
+        });
+    };
+    
+    const renderStockTable = () => {
+        const stockTableBody = document.getElementById('stock-table-body');
+        stockTableBody.innerHTML = '';
+        if (products.length === 0) {
+            stockTableBody.innerHTML = `<tr><td colspan="5" class="text-center p-4 text-slate-500">Belum ada data produk.</td></tr>`;
+            return;
+        }
+        products.forEach(product => {
+            const row = `
+                <tr class="border-b">
+                    <td class="p-3">${product.id}</td>
+                    <td class="p-3 font-medium">${product.nama}</td>
+                    <td class="p-3">${formatRupiah(product.harga)}</td>
+                    <td class="p-3">${product.stok}</td>
+                    <td class="p-3 text-center">
+                        <button class="text-blue-500 hover:text-blue-700 mr-3" onclick="openEditProductModal(${product.id})"><i class="fa-solid fa-pencil"></i></button>
+                        <button class="text-red-500 hover:text-red-700" onclick="deleteProduct(${product.id})"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `;
+            stockTableBody.innerHTML += row;
+        });
+    };
+
+    const renderCart = () => {
+        const cartItems = document.getElementById('cart-items');
+        const cartTotalEl = document.getElementById('cart-total');
+        const btnPay = document.getElementById('btn-pay');
+        const btnCancel = document.getElementById('btn-cancel');
+
+        if (cart.length === 0) {
+            cartItems.innerHTML = '<p class="text-center text-slate-500">Keranjang masih kosong.</p>';
+            cartTotalEl.textContent = formatRupiah(0);
+            btnPay.disabled = true;
+            btnCancel.disabled = true;
+            return;
+        }
+        
+        cartItems.innerHTML = '';
+        let total = 0;
+
+        cart.forEach(item => {
+            const product = products.find(p => p.id === item.id);
+            const subtotal = item.harga * item.jumlah;
+            total += subtotal;
+            const itemEl = `
+                <div class="flex justify-between items-center mb-3">
+                    <div>
+                        <p class="font-semibold">${item.nama}</p>
+                        <p class="text-sm text-slate-500">${formatRupiah(item.harga)} x ${item.jumlah}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold">${formatRupiah(subtotal)}</span>
+                        <button onclick="removeFromCart(${item.id})" class="text-red-500 text-xs"><i class="fa-solid fa-times-circle"></i></button>
+                    </div>
+                </div>
+            `;
+            cartItems.innerHTML += itemEl;
+        });
+
+        cartTotalEl.textContent = formatRupiah(total);
+        btnPay.disabled = false;
+        btnCancel.disabled = false;
+    };
+
+
+    // --- LOGIC & EVENT HANDLERS ---
+    
+    // -- Data Loading --
+    async function loadInitialData() {
+        try {
+            products = await apiFetch('/produk');
+            renderProducts();
+            renderStockTable();
+        } catch (error) {
+            // Error already alerted in apiFetch
+        }
+    }
+
+    // -- Cart Logic --
+    const addToCart = (productId) => {
+        const product = products.find(p => p.id === productId);
+        if (!product || product.stok <= 0) return;
+        
+        const cartItem = cart.find(item => item.id === productId);
+
+        if (cartItem) {
+             // Cek stok sebelum menambah
+            if (cartItem.jumlah < product.stok) {
+                cartItem.jumlah++;
+            } else {
+                alert(`Stok untuk ${product.nama} tidak mencukupi.`);
+            }
+        } else {
+            cart.push({ id: product.id, nama: product.nama, harga: product.harga, jumlah: 1 });
+        }
+        renderCart();
+    };
+    
+    const removeFromCart = (productId) => {
+        const cartItemIndex = cart.findIndex(item => item.id === productId);
+        if (cartItemIndex > -1) {
+            cart[cartItemIndex].jumlah--;
+            if (cart[cartItemIndex].jumlah === 0) {
+                cart.splice(cartItemIndex, 1);
+            }
+        }
+        renderCart();
+    }
+    
+    const clearCart = () => {
+        cart = [];
+        renderCart();
+    };
+
+    // -- View Switching --
+    const showView = (viewId, element) => {
+        document.querySelectorAll('.view-content').forEach(view => view.classList.add('hidden'));
+        document.getElementById(viewId).classList.remove('hidden');
+
+        document.querySelectorAll('.sidebar-item').forEach(item => item.classList.remove('active'));
+        element.classList.add('active');
+
+        const viewTitles = {
+            'view-kasir': 'Halaman Kasir',
+            'view-stok': 'Manajemen Stok Barang',
+            'view-laporan': 'Laporan Penjualan',
+            'view-pengaturan': 'Pengaturan Aplikasi'
+        };
+        document.getElementById('view-title').textContent = viewTitles[viewId];
+    };
+    
+    // -- Payment Modal Logic --
+    const paymentModal = document.getElementById('modal-payment');
+    const paymentTotalEl = document.getElementById('payment-total');
+    const paymentAmountInput = document.getElementById('payment-amount');
+    const paymentChangeEl = document.getElementById('payment-change');
+    
+    document.getElementById('btn-pay').addEventListener('click', () => {
+        const total = cart.reduce((sum, item) => sum + (item.harga * item.jumlah), 0);
+        paymentTotalEl.textContent = formatRupiah(total);
+        paymentAmountInput.value = '';
+        paymentChangeEl.textContent = formatRupiah(0);
+        paymentModal.classList.add('flex');
+        paymentAmountInput.focus();
+    });
+
+    document.getElementById('btn-modal-cancel').addEventListener('click', () => {
+        paymentModal.classList.remove('flex');
+    });
+
+    paymentAmountInput.addEventListener('input', () => {
+        const total = cart.reduce((sum, item) => sum + (item.harga * item.jumlah), 0);
+        const amountPaid = parseInt(paymentAmountInput.value) || 0;
+        const change = amountPaid - total;
+        paymentChangeEl.textContent = formatRupiah(change >= 0 ? change : 0);
+    });
+    
+    // =======================================================
+    // == FUNGSI BARU UNTUK PROSES TRANSAKSI (SIMPAN/CETAK) ==
+    // =======================================================
+    async function processTransaction(action) {
+        const total = cart.reduce((sum, item) => sum + (item.harga * item.jumlah), 0);
+        const pembayaran = parseInt(paymentAmountInput.value) || 0;
+
+        if (pembayaran < total) {
+            alert('Jumlah pembayaran kurang dari total belanja.');
+            return;
+        }
+
+        const payload = {
+            items: cart.map(item => ({ produk_id: item.id, jumlah: item.jumlah })),
+            pembayaran: pembayaran
+        };
+
+        try {
+            const pdfBlob = await apiFetch('/transaksi', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const pdfUrl = URL.createObjectURL(pdfBlob);
+
+            if (action === 'print') {
+                // Opsi 1: Cetak Langsung
+                const iframe = document.createElement('iframe');
+                iframe.style.display = 'none';
+                iframe.src = pdfUrl;
+                document.body.appendChild(iframe);
+
+                iframe.onload = () => {
+                    try {
+                        iframe.contentWindow.focus();
+                        iframe.contentWindow.print();
+                    } catch (e) {
+                        console.error("Gagal memanggil dialog cetak:", e);
+                        alert("Gagal membuka dialog cetak. Coba unduh manual.");
+                    }
+                    setTimeout(() => {
+                        document.body.removeChild(iframe);
+                        URL.revokeObjectURL(pdfUrl);
+                    }, 5000);
+                };
+            } else if (action === 'save') {
+                // Opsi 2: Simpan sebagai PDF
+                const link = document.createElement('a');
+                link.href = pdfUrl;
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "");
+                link.download = `nota_${timestamp}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(pdfUrl);
+            }
+
+            alert('Transaksi berhasil!');
+            paymentModal.classList.remove('flex');
+            clearCart();
+            loadInitialData(); // Muat ulang data produk untuk update stok
+
+        } catch (error) {
+            // Error sudah ditangani di dalam apiFetch
+        }
+    }
+
+    document.getElementById('btn-modal-save').addEventListener('click', () => processTransaction('save'));
+    document.getElementById('btn-modal-print').addEventListener('click', () => processTransaction('print'));
+
+    // -- Product (Stock) Modal Logic --
+    const productModal = document.getElementById('modal-product');
+    const productForm = document.getElementById('form-product');
+    const modalProductTitle = document.getElementById('modal-product-title');
+    const productIdInput = document.getElementById('product-id');
+    const productNameInput = document.getElementById('product-name');
+    const productPriceInput = document.getElementById('product-price');
+    const productStockInput = document.getElementById('product-stock');
+    
+    document.getElementById('btn-add-product').addEventListener('click', () => {
+        productForm.reset();
+        productIdInput.value = '';
+        modalProductTitle.textContent = 'Tambah Produk Baru';
+        productModal.classList.add('flex');
+    });
+
+    document.getElementById('btn-close-product-modal').addEventListener('click', () => {
+        productModal.classList.remove('flex');
+    });
+    
+    const openEditProductModal = (id) => {
+        const product = products.find(p => p.id === id);
+        if (!product) return;
+        
+        modalProductTitle.textContent = 'Edit Produk';
+        productIdInput.value = product.id;
+        productNameInput.value = product.nama;
+        productPriceInput.value = product.harga;
+        productStockInput.value = product.stok;
+        productModal.classList.add('flex');
+    };
+
+    productForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = productIdInput.value;
+        const payload = {
+            nama: productNameInput.value,
+            harga: parseInt(productPriceInput.value),
+            stok: parseInt(productStockInput.value)
+        };
+        
+        try {
+            if (id) { // Update
+                await apiFetch(`/produk/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } else { // Create
+                await apiFetch('/produk', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            }
+            productModal.classList.remove('flex');
+            await loadInitialData(); // Refresh data
+        } catch(error) {
+            // error handled by apiFetch
+        }
+    });
+    
+    const deleteProduct = async (id) => {
+        if (confirm('Apakah Anda yakin ingin menghapus produk ini?')) {
+            try {
+                await apiFetch(`/produk/${id}`, { method: 'DELETE' });
+                await loadInitialData(); // Refresh data
+            } catch (error) {
+                // error handled by apiFetch
+            }
+        }
+    };
+    
+    // -- Report Logic --
+    document.getElementById('btn-fetch-daily-report').addEventListener('click', async () => {
+        const date = document.getElementById('daily-report-date').value;
+        if (!date) {
+            alert('Silakan pilih tanggal.');
+            return;
+        }
+        try {
+            const reportData = await apiFetch(`/laporan/harian?date=${date}`);
+            renderReport(reportData, `Laporan Harian untuk ${date}`);
+        } catch (error) {}
+    });
+
+    document.getElementById('btn-fetch-monthly-report').addEventListener('click', async () => {
+        const monthInput = document.getElementById('monthly-report-month').value; // YYYY-MM
+        if (!monthInput) {
+            alert('Silakan pilih bulan dan tahun.');
+            return;
+        }
+        const [year, month] = monthInput.split('-');
+        try {
+            const reportData = await apiFetch(`/laporan/bulanan?year=${year}&month=${month}`);
+            renderReport(reportData, `Laporan Bulanan untuk ${monthInput}`);
+        } catch (error) {}
+    });
+
+    document.getElementById('btn-print-daily-report').addEventListener('click', () => {
+        const date = document.getElementById('daily-report-date').value;
+        if (!date) {
+            alert('Silakan pilih tanggal untuk mencetak laporan.');
+            return;
+        }
+        const url = `${API_BASE_URL}/laporan/harian/pdf?date=${date}`;
+        window.open(url, '_blank');
+    });
+
+    document.getElementById('btn-print-monthly-report').addEventListener('click', () => {
+        const monthInput = document.getElementById('monthly-report-month').value; // Format: YYYY-MM
+        if (!monthInput) {
+            alert('Silakan pilih bulan dan tahun untuk mencetak laporan.');
+            return;
+        }
+        const [year, month] = monthInput.split('-');
+        const url = `${API_BASE_URL}/laporan/bulanan/pdf?year=${year}&month=${month}`;
+        window.open(url, '_blank');
+    });
+
+    function renderReport(data, title) {
+        const resultsEl = document.getElementById('report-results');
+        if (data.length === 0) {
+            resultsEl.innerHTML = `<h3 class="font-semibold text-lg mb-2">${title}</h3><p class="text-slate-500">Tidak ada transaksi ditemukan.</p>`;
+            return;
+        }
+
+        let totalOmset = 0;
+        let tableRows = '';
+        data.forEach(trx => {
+            totalOmset += trx.total;
+            tableRows += `
+                <tr class="border-b">
+                    <td class="p-2">${trx.id}</td>
+                    <td class="p-2">${formatTanggalLaporan(trx.tanggal)}</td>
+                    <td class="p-2">${trx.details.length} item</td>
+                    <td class="p-2 text-right">${formatRupiah(trx.total)}</td>
+                </tr>
+            `;
+        });
+
+        resultsEl.innerHTML = `
+            <h3 class="font-semibold text-lg mb-2">${title}</h3>
+            <p class="mb-4 font-bold">Total Omset: ${formatRupiah(totalOmset)}</p>
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-100">
+                    <tr>
+                        <th class="p-2">ID Trx</th>
+                        <th class="p-2">Tanggal</th>
+                        <th class="p-2">Jumlah Item</th>
+                        <th class="p-2 text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>${tableRows}</tbody>
+            </table>
+        `;
+    }
+
+    // -- Other Event Listeners --
+    document.getElementById('search-product').addEventListener('input', (e) => {
+        renderProducts(e.target.value);
+    });
+    
+    document.getElementById('btn-cancel').addEventListener('click', clearCart);
+
+    document.getElementById('btn-backup').addEventListener('click', () => {
+        alert('Fitur ini harus diimplementasikan di sisi server (backend).');
+    });
+
+    // --- INITIALIZATION ---
+    document.addEventListener('DOMContentLoaded', () => {
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+        
+        loadInitialData();
+        renderCart();
+        
+        document.querySelector('.sidebar-item').click();
+    });
+</script>
+</body>
+</html>
